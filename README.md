@@ -67,24 +67,12 @@ To test Medicine Tracker, follow these steps:
 6. Verify that the dosage tracking is working correctly by tracking a medication.
 7. Test the medication interaction checker by adding multiple medications.
 
-**Screenshots**
--------------
 
-[Insert screenshots of the application]
-
-**API Reference**
-----------------
-
-Medicine Tracker provides a RESTful API for interacting with the application. The API is documented using Swagger, and can be accessed at `http://localhost:5000/swagger`.
 
 **Author**
 --------
 
-* [Your Name]
+* Sathwik Babu Narahari
 
-**License**
----------
-
-Medicine Tracker is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
 That's it! I hope this README provides a comprehensive overview of the Medicine Tracker project. If you have any questions or need further clarification, feel free to reach out. 😊
