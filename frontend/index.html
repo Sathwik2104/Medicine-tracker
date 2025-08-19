@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Tracker</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <h2 class="text-center">Medicine Tracker</h2>
+
+    <!-- Upload Image -->
+    <div class="card p-3 mt-3">
+        <h5>Upload Medicine Image</h5>
+        <input type="file" id="medicineImage" class="form-control">
+        <button class="btn btn-primary mt-2" onclick="uploadImage()">Extract Medicine Details</button>
+        <p id="extractedText" class="mt-2"></p>
+    </div>
+
+    <!-- Add Medicine Form -->
+    <div class="card p-3 mt-3">
+        <h5>Add Medicine</h5>
+        <input type="text" id="medicineName" class="form-control" placeholder="Medicine Name">
+        <input type="text" id="expiryDate" class="form-control mt-2" placeholder="Expiry Date (YYYY-MM-DD)">
+        <input type="time" id="reminderTime" class="form-control mt-2" placeholder="Reminder Time">
+        <button class="btn btn-success mt-2" onclick="addMedicine()">Save Medicine</button>
+    </div>
+
+    <!-- Medicine List -->
+    <div class="card p-3 mt-3">
+        <h5>Stored Medicines</h5>
+        <ul id="medicineList" class="list-group"></ul>
+    </div>
+    <div class="container mt-4">
+        <h3>Medicine Reminders</h3>
+        <ul id="reminderList" class="list-group"></ul>
+    </div>
+    
+</div>
+
+<script>
+// Upload image and extract text
+function uploadImage() {
+    let file = document.getElementById("medicineImage").files[0];
+    let formData = new FormData();
+    formData.append("image", file);
+
+    fetch("http://127.0.0.1:5000/upload_medicine_image", {
+        method: "POST",
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById("medicineName").value = data.name;
+        document.getElementById("expiryDate").value = data.expiry_date;
+    })
+    .catch(error => console.error("Error:", error));
+}
+
+// Add medicine manually
+function addMedicine() {
+    let name = document.getElementById("medicineName").value;
+    let expiryDate = document.getElementById("expiryDate").value;
+    let reminderTime = document.getElementById("reminderTime").value;
+
+    fetch("http://127.0.0.1:5000/add_medicine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, expiry_date: expiryDate, reminder_time: reminderTime })
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(data.message);
+        getMedicines();
+    })
+    .catch(error => console.error("Error:", error));
+}
+
+// Get stored medicines
+function getMedicines() {
+    fetch("http://127.0.0.1:5000/get_medicines")
+    .then(response => response.json())
+    .then(data => {
+        let list = document.getElementById("medicineList");
+        list.innerHTML = "";
+        data.forEach(med => {
+            list.innerHTML += `<li class="list-group-item">${med.name} - Expiry: ${med.expiry_date} - Reminder: ${med.reminder_time}</li>`;
+        });
+    });
+}
+function fetchReminders() {
+    fetch('http://127.0.0.1:5000/get_reminders')
+    .then(response => response.json())
+    .then(data => {
+        const reminderList = document.getElementById('reminderList');
+        reminderList.innerHTML = "";  // Clear previous reminders
+
+        if (data.length === 0) {
+            reminderList.innerHTML = "<li class='list-group-item'>No reminders right now</li>";
+        } else {
+            data.forEach(med => {
+                let listItem = document.createElement('li');
+                listItem.className = 'list-group-item list-group-item-warning';
+                listItem.textContent = `Take ${med.name} at ${med.reminder_time}`;
+                reminderList.appendChild(listItem);
+                
+                // Show a browser notification
+                if (Notification.permission === "granted") {
+                    new Notification("Medicine Reminder", {
+                        body: `Time to take ${med.name}`,
+                        icon: "medicine_icon.png" // Add an icon if available
+                    });
+                }
+            });
+        }
+    })
+    .catch(error => console.error('Error fetching reminders:', error));
+}
+
+
+
+
+        function loadExpiredMedicines() {
+                $.get("http://127.0.0.1:5000/get_expired_medicines", function(data) {
+                    $("#expiredMedicineList").empty();
+                    data.forEach(med => {
+                        $("#expiredMedicineList").append(`<li class="list-group-item list-group-item-danger">${med.name} - Expired on: ${med.expiry_date}</li>`);
+                    });
+                });
+            }
+        
+// Request notification permission on page load
+if (Notification.permission !== "granted") {
+    Notification.requestPermission();
+}
+
+// Check for reminders every 30 seconds
+setInterval(fetchReminders, 30000);
+fetchReminders();  // Run immediately on load
+loadExpiredMedicines();
+
+
+// Fetch medicines on page load
+document.addEventListener("DOMContentLoaded", getMedicines);
+</script>
+
+</body>
+</html>
